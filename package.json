@@ -1,0 +1,25 @@
+{
+  "name": "reachinbox-onebox",
+  "version": "1.0.0",
+  "description": "AI-Powered Email Management System",
+  "main": "simple-server.js",
+  "scripts": {
+    "start": "node simple-server.js",
+    "dev": "node simple-server.js",
+    "build": "echo \"No frontend build step needed\"",
+    "lint": "echo \"No linting configured\""
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "axios": "^1.5.0"
+  },
+  "keywords": [
+    "email",
+    "ai",
+    "management",
+    "reachinbox"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

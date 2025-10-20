@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReachInbox - AI Email Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .header h1 {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        
+        .container {
+            display: flex;
+            min-height: 600px;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: #f8fafc;
+            padding: 2rem;
+            border-right: 1px solid #e5e7eb;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+        }
+        
+        .search-bar {
+            margin-bottom: 2rem;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .search-button {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .search-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(59, 130, 246, 0.4);
+        }
+        
+        .email-list {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+        
+        .email-item {
+            padding: 1.5rem;
+            border-bottom: 1px solid #f3f4f6;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .email-item:hover {
+            background: #f8fafc;
+            transform: translateX(4px);
+        }
+        
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+        
+        .email-subject {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+        
+        .email-preview {
+            color: #6b7280;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .category-tag {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+        }
+        
+        .category-interested { background: #10b981; }
+        .category-meeting { background: #3b82f6; }
+        .category-not-interested { background: #ef4444; }
+        .category-ooo { background: #f59e0b; }
+        .category-spam { background: #6b7280; }
+        
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+        
+        .filter-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .filter-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #374151;
+        }
+        
+        .filter-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: white;
+        }
+        
+        .ai-reply-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f0f9ff;
+            border-radius: 12px;
+            border: 2px solid #e0f2fe;
+            display: none;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>📧 ReachInbox Onebox</h1>
+            <p style="text-align: center; color: #6b7280; margin-top: 0.5rem;">
+                AI-Powered Email Management System
+            </p>
+        </div>
+        
+        <div class="container">
+            <div class="sidebar">
+                <h3 style="margin-bottom: 1rem;">📊 Overview</h3>
+                <div id="statsContainer" class="stats-grid">
+                    <!-- Stats will be loaded here -->
+                </div>
+                
+                <h3 style="margin-bottom: 1rem; margin-top: 2rem;">🔍 Filters</h3>
+                
+                <div class="filter-group">
+                    <label>Account</label>
+                    <select class="filter-select" id="accountFilter">
+                        <option value="">All Accounts</option>
+                        <option value="account1">Primary Account</option>
+                        <option value="account2">Secondary Account</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>AI Category</label>
+                    <select class="filter-select" id="categoryFilter">
+                        <option value="">All Categories</option>
+                        <option value="Interested">Interested</option>
+                        <option value="Meeting Booked">Meeting Booked</option>
+                        <option value="Not Interested">Not Interested</option>
+                        <option value="Out of Office">Out of Office</option>
+                        <option value="Spam">Spam</option>
+                    </select>
+                </div>
+                
+                <div style="margin-top: 2rem; padding: 1rem; background: #eff6ff; border-radius: 8px;">
+                    <h4>System Status</h4>
+                    <p style="color: #10b981; margin: 0.5rem 0;">✅ Real-time Sync: Active</p>
+                    <p style="color: #10b981; margin: 0.5rem 0;">✅ AI Categorization: Active</p>
+                    <p style="color: #10b981; margin: 0.5rem 0;">✅ Search: Active</p>
+                </div>
+            </div>
+            
+            <div class="main-content">
+                <div class="search-bar">
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search emails... (subject, body, sender)">
+                    <button class="search-button" onclick="searchEmails()">🔍 Search Emails</button>
+                </div>
+                
+                <div id="emailList" class="email-list">
+                    <div class="loading">Loading emails...</div>
+                </div>
+                
+                <div id="aiReplySection" class="ai-reply-section">
+                    <h3>🤖 AI Suggested Reply</h3>
+                    <div id="aiReplyContent" class="ai-reply-content"></div>
+                    <button class="search-button" onclick="copyToClipboard()" style="margin-top: 1rem;">📋 Copy to Clipboard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEmails = [];
+        
+        // Load emails on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadEmails();
+            
+            // Add event listeners to filters
+            document.getElementById('accountFilter').addEventListener('change', loadEmails);
+            document.getElementById('categoryFilter').addEventListener('change', loadEmails);
+            document.getElementById('searchInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') searchEmails();
+            });
+        });
+        
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/email/stats/overview');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const stats = result.data;
+                    const container = document.getElementById('statsContainer');
+                    
+                    container.innerHTML = `
+                        <div class="stat-card">
+                            <div class="stat-number">${stats.total}</div>
+                            <div class="stat-label">Total Emails</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${stats.unread}</div>
+                            <div class="stat-label">Unread</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${getCategoryCount(stats, 'Interested')}</div>
+                            <div class="stat-label">Interested</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${getCategoryCount(stats, 'Meeting Booked')}</div>
+                            <div class="stat-label">Meetings</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+        
+        function getCategoryCount(stats, category) {
+            const categoryData = stats.byCategory.find(cat => cat.key === category);
+            return categoryData ? categoryData.doc_count : 0;
+        }
+        
+        async function loadEmails() {
+            try {
+                const accountFilter = document.getElementById('accountFilter').value;
+                const categoryFilter = document.getElementById('categoryFilter').value;
+                
+                let url = '/api/email';
+                const params = [];
+                if (accountFilter) params.push('accountId=' + accountFilter);
+                if (categoryFilter) params.push('category=' + categoryFilter);
+                if (params.length > 0) url += '?' + params.join('&');
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                currentEmails = data.data.emails || [];
+                displayEmails(currentEmails);
+            } catch (error) {
+                document.getElementById('emailList').innerHTML = '<div class="loading">Error loading emails</div>';
+            }
+        }
+        
+        async function searchEmails() {
+            try {
+                const searchTerm = document.getElementById('searchInput').value;
+                const accountFilter = document.getElementById('accountFilter').value;
+                const categoryFilter = document.getElementById('categoryFilter').value;
+                
+                let url = '/api/search';
+                const params = [];
+                if (searchTerm) params.push('q=' + encodeURIComponent(searchTerm));
+                if (accountFilter) params.push('accountId=' + accountFilter);
+                if (categoryFilter) params.push('category=' + categoryFilter);
+                if (params.length > 0) url += '?' + params.join('&');
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                currentEmails = data.data.emails || [];
+                displayEmails(currentEmails);
+            } catch (error) {
+                console.error('Error searching emails:', error);
+            }
+        }
+        
+        function displayEmails(emails) {
+            const emailList = document.getElementById('emailList');
+            
+            if (emails.length === 0) {
+                emailList.innerHTML = '<div class="loading">No emails found</div>';
+                return;
+            }
+            
+            emailList.innerHTML = emails.map(email => `
+                <div class="email-item" onclick="viewEmail('${email.id}')">
+                    <div class="email-header">
+                        <strong>${escapeHtml(email.from)}</strong>
+                        <span class="category-tag category-${getCategoryClass(email.aiCategory)}">
+                            ${email.aiCategory}
+                        </span>
+                    </div>
+                    <div class="email-subject">${escapeHtml(email.subject)}</div>
+                    <div class="email-preview">${escapeHtml(email.body.substring(0, 100))}...</div>
+                    <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #9ca3af;">
+                        ${new Date(email.date).toLocaleDateString()} • ${email.accountId} • ${email.priority} priority
+                        ${!email.isRead ? '• 🔵 Unread' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function viewEmail(emailId) {
+            const email = currentEmails.find(e => e.id === emailId);
+            if (email) {
+                try {
+                    const response = await fetch('/api/ai/suggest-reply', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ emailData: email })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    document.getElementById('aiReplyContent').innerHTML = 
+                        '<strong>Original Email:</strong><br>' +
+                        '<strong>Subject:</strong> ' + escapeHtml(email.subject) + '<br>' +
+                        '<strong>From:</strong> ' + escapeHtml(email.from) + '<br>' +
+                        '<strong>Category:</strong> ' + escapeHtml(email.aiCategory) + '<br><br>' +
+                        '<strong>AI Suggested Reply:</strong><br>' +
+                        '<pre style="white-space: pre-wrap; margin-top: 0.5rem; background: white; padding: 1rem; border-radius: 8px;">' + 
+                        escapeHtml(data.data.suggestedReply) + '</pre>';
+                    
+                    document.getElementById('aiReplySection').style.display = 'block';
+                    
+                    // Scroll to AI reply section
+                    document.getElementById('aiReplySection').scrollIntoView({ behavior: 'smooth' });
+                } catch (error) {
+                    alert('Error generating AI reply: ' + error.message);
+                }
+            }
+        }
+        
+        async function copyToClipboard() {
+            const replyText = document.getElementById('aiReplyContent').innerText;
+            try {
+                await navigator.clipboard.writeText(replyText);
+                alert('✅ Reply copied to clipboard!');
+            } catch (error) {
+                alert('Error copying to clipboard');
+            }
+        }
+        
+        function getCategoryClass(category) {
+            const classes = {
+                'Interested': 'interested',
+                'Meeting Booked': 'meeting',
+                'Not Interested': 'not-interested',
+                'Out of Office': 'ooo',
+                'Spam': 'spam'
+            };
+            return classes[category] || 'spam';
+        }
+        
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
